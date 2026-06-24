@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Report - Smart Virtual Lab</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { font-family:Poppins, sans-serif; background:#111; color:#fff; padding:30px; }
+h1 { text-align:center; color:#1abc9c; }
+.report-container { max-width:800px; margin: auto; background:rgba(0,0,0,0.6); padding:20px; border-radius:15px; }
+canvas { margin-top:20px; background:#222; border-radius:10px; }
+</style>
+</head>
+<body>
+<h1>AI Report</h1>
+<div class="report-container" id="reportContainer">
+  <p>Loading...</p>
+</div>
+
+<script>
+window.addEventListener("DOMContentLoaded", async () => {
+  // قراءة البيانات من صفحة الإدخال
+  const manualLabs = JSON.parse(localStorage.getItem("manualLabs") || "{}");
+  if(!manualLabs.name) return alert("No lab data found!");
+
+  try {
+    const formData = new FormData();
+    Object.keys(manualLabs).forEach(k => formData.append(k, manualLabs[k]));
+
+    const res = await fetch("/api/analyze", { method: "POST", body: formData });
+    const data = await res.json();
+
+    const report = data.reports[0];
+    const container = document.getElementById("reportContainer");
+    container.innerHTML = `
+      <p><strong>Patient:</strong> ${manualLabs.name}</p>
+      <p><strong>Diagnosis (EN):</strong> ${report.diagnosis.en}</p>
+      <p><strong>Diagnosis (AR):</strong> ${report.diagnosis.ar}</p>
+      <p><strong>Risk Level:</strong> ${report.riskLevel}</p>
+      <p><strong>Confidence:</strong> ${report.confidence}%</p>
+      <p><strong>Predicted Diseases:</strong> ${(report.predictedDiseases||[]).join(', ')}</p>
+      <p><strong>Doctor Recommendation:</strong> ${report.doctorRecommendation}</p>
+      <canvas id="aiChart" height="300"></canvas>
+    `;
+
+    const ctx = document.getElementById("aiChart").getContext("2d");
+    new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: ["Hb","MCV","Ferritin","Blood Sugar"],
+        datasets: [{
+          label: "Patient Lab Values Risk",
+          data: [
+            report.manualLabs.hb || 0,
+            report.manualLabs.mcv || 0,
+            report.manualLabs.ferritin || 0,
+            report.manualLabs.bloodSugar || 0
+          ],
+          borderColor: "#1abc9c",
+          backgroundColor: "rgba(26,188,156,0.2)",
+          fill: true,
+          tension: 0.4
+        }]
+      },
+      options: { responsive:true }
+    });
+
+  } catch(err) {
+    console.error(err);
+    alert("Failed to fetch AI report.");
+  }
+});
+</script>
+</body>
+</html>

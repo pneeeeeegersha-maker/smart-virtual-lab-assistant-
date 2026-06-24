@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Patient Assistant</title>
+
+<style>
+    html, body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        overflow: hidden;
+    }
+
+    body {
+        position: relative;
+        background: url('dna.jpeg') no-repeat center center fixed;
+        background-size: cover;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+        color: #ffffff;
+        animation: bgMove 60s linear infinite;
+    }
+
+    @keyframes bgMove {
+        0% { background-position: center top; }
+        50% { background-position: center bottom; }
+        100% { background-position: center top; }
+    }
+
+    body::before {
+        content: "";
+        position: absolute;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        background: rgba(0,0,0,0.35);
+        z-index: 0;
+    }
+
+    .content {
+        position: relative;
+        z-index: 1;
+        max-width: 850px;
+        padding: 45px 30px;
+        background: rgba(0,0,0,0.25);
+        border-radius: 25px;
+        box-shadow: 0 10px 35px rgba(0,0,0,0.35);
+        backdrop-filter: blur(8px);
+        animation: fadeIn 1.2s ease forwards;
+    }
+
+    h1 {
+        font-size: 3.6rem;
+        margin-bottom: 20px;
+        color: #ffffff;
+        text-shadow: 0 0 12px #00fff0;
+    }
+
+    .subtitle {
+        font-size: 1.2rem;
+        color: #aefcff;
+        margin-bottom: 10px;
+        letter-spacing: 1px;
+        opacity: 0.9;
+    }
+
+    p {
+        font-size: 1.4rem;
+        margin-bottom: 40px;
+        line-height: 1.7;
+        color: #dffcff;
+        text-shadow: 0 0 6px rgba(0,255,255,0.5);
+    }
+
+    button {
+        background: linear-gradient(145deg, #1abc9c, #16a085);
+        color: #fff;
+        border: none;
+        padding: 18px 55px;
+        font-size: 1.6rem;
+        border-radius: 18px;
+        cursor: pointer;
+        transition: all 0.35s ease;
+        box-shadow: 0 8px 25px rgba(0,255,255,0.35);
+    }
+
+    button:hover {
+        background: linear-gradient(145deg, #00fff0, #00bfa5);
+        transform: translateY(-3px) scale(1.04);
+        box-shadow: 0 12px 30px rgba(0,255,255,0.55);
+    }
+
+    @media (max-width: 600px) {
+        h1 { font-size: 2.4rem; }
+        p { font-size: 1.1rem; }
+        button { padding: 14px 40px; font-size: 1.3rem; }
+    }
+
+    @keyframes fadeIn {
+        from {opacity: 0; transform: translateY(20px);}
+        to {opacity: 1; transform: translateY(0);}
+    }
+</style>
+</head>
+<body>
+
+<div class="content">
+    <div class="subtitle">AI-Powered Medical Intelligence Platform</div>
+
+    <h1>Smart Patient Assistant</h1>
+
+    <p>
+        An advanced AI healthcare system that analyzes laboratory results,
+        detects abnormal health indicators, and connects them with overall
+        patient health patterns. The system generates intelligent reports,
+        tracks long-term medical trends, and provides personalized
+        recommendations for diet, lifestyle, and fitness to support better
+        health decisions.
+    </p>
+
+    <button onclick="startApp()">Start</button>
+</div>
+
+<script>
+function startApp() {
+    window.location.href = "login";
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AI Medical Image Analyzer</title>
+
+<style>
+
+/* ===== BODY ===== */
+body{
+    font-family:'Poppins','Segoe UI',sans-serif;
+    margin:0;
+    padding:40px;
+    color:white;
+    text-align:center;
+    background:url('dna.jpeg') center/cover fixed;
+}
+
+/* dark overlay */
+body::before{
+    content:"";
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.45);
+    z-index:-1;
+}
+
+/* ===== MAIN CARD ===== */
+.container{
+    max-width:750px;
+    margin:auto;
+    padding:50px;
+    background:rgba(0,0,0,0.35);
+    border-radius:25px;
+    backdrop-filter:blur(15px);
+    box-shadow:
+        0 0 25px rgba(0,255,200,0.6),
+        0 0 70px rgba(0,255,200,0.2);
+}
+
+/* ===== TITLE ===== */
+h1{
+    font-size:36px;
+    letter-spacing:1px;
+    margin-bottom:10px;
+}
+
+/* ===== FILE INPUT ===== */
+input[type="file"]{
+    background:rgba(255,255,255,0.1);
+    padding:12px;
+    border-radius:10px;
+    color:white;
+    cursor:pointer;
+}
+
+/* ===== BUTTON ===== */
+button{
+    padding:16px 40px;
+    margin-top:25px;
+    border:none;
+    border-radius:12px;
+    font-size:18px;
+    font-weight:bold;
+    cursor:pointer;
+    background:linear-gradient(45deg,#007bff7d,#007bff7d);
+    transition:0.3s;
+}
+button:hover{
+    transform:scale(1.05);
+}
+
+/* ===== IMAGE PREVIEW ===== */
+canvas{
+    max-width:100%;
+    border-radius:15px;
+    margin-top:20px;
+    box-shadow:0 0 20px rgba(0,255,200,0.3);
+}
+
+/* ===== REPORT CARD ===== */
+#result{
+    margin-top:35px;
+    text-align:left;
+    background:rgba(0,0,0,0.45);
+    padding:30px;
+    border-radius:25px;
+    font-size:16px;
+    line-height:1.7;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+    max-height:none; /* إزالة scroll */
+}
+
+/* ===== CUSTOM UPLOAD BUTTON ===== */
+.upload-btn{
+    display:inline-block;
+    padding:16px 35px;
+    margin-top:15px;
+    border-radius:14px;
+    background:linear-gradient(45deg,#007bff7d,#007bff7d);
+    font-size:17px;
+    font-weight:bold;
+    cursor:pointer;
+    transition:0.3s;
+    position:relative;
+    overflow:hidden;
+}
+.upload-btn:hover{
+    transform:scale(1.05);
+}
+/* اخفاء input الحقيقي */
+.upload-btn input{
+    display:none;
+}
+/* اسم الصورة */
+#fileName{
+    margin-top:10px;
+    font-size:14px;
+    opacity:0.85;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<h1>AI Medical Image Analysis</h1>
+<p>Upload a clear photo (Report)</p>
+
+<label class="upload-btn">
+📤 Upload Report Image
+<input type="file" id="imageInput">
+</label>
+
+<div id="fileName"></div>
+
+<canvas id="imageCanvas"></canvas>
+
+<button onclick="analyzeImage()">
+Analyze Image 
+</button>
+
+<div id="result">
+AI report ...
+</div>
+</div>
+
+<script>
+const imageInput = document.getElementById("imageInput");
+const fileNameBox = document.getElementById("fileName");
+const canvas = document.getElementById("imageCanvas");
+const ctx = canvas.getContext("2d");
+const resultBox = document.getElementById("result");
+let img = new Image();
+
+// عرض معاينة الصورة
+imageInput.addEventListener("change", () => {
+    const file = imageInput.files[0];
+    if(file){
+        fileNameBox.innerText = "Selected: " + file.name;
+        img.src = URL.createObjectURL(file);
+        img.onload = () => {
+            canvas.width = img.width / 2;
+            canvas.height = img.height / 2;
+            ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        }
+    }
+});
+
+// تحليل الصورة وعرضها ملونة مع التقرير
+async function analyzeImage(){
+    if(!imageInput.files.length){
+        alert("Upload image first");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("image", imageInput.files[0]);
+
+    resultBox.innerHTML = "Analyzing image... ⏳";
+
+    try {
+        const res = await fetch("http://localhost:4000/api/analyze-image", {
+            method: "POST",
+            body: formData
+        });
+
+        if(!res.ok) throw new Error(await res.text());
+
+        const text = await res.text(); // السيرفر يرسل plain text
+
+        // افتراضياً السيرفر يرجع تقرير + صورة ملوّنة base64 على الأجزاء المصابة
+        // لو ما فيش صورة ملوّنة، نظهر الصورة الأصلية
+        let base64Match = text.match(/data:image\/jpeg;base64,[A-Za-z0-9+/=]+/);
+        let message = text;
+        let highlightedImage = null;
+
+        if(base64Match){
+            highlightedImage = base64Match[0];
+            message = text.replace(highlightedImage, '');
+        }
+
+        const tempImg = new Image();
+        tempImg.src = highlightedImage || img.src; // إذا ما فيش ملوّنة نعرض الأصلية
+        tempImg.onload = () => {
+            canvas.width = tempImg.width / 1.5;
+            canvas.height = tempImg.height / 1.5;
+            ctx.drawImage(tempImg,0,0,canvas.width,canvas.height);
+        };
+
+        resultBox.innerHTML = `<b>AI Radiology Report:</b><br><br>${message.replace(/\n/g,"<br>")}`;
+
+    } catch(err) {
+        console.error(err);
+        resultBox.innerHTML = `<b>AI Radiology Report:</b><br><br>
+Diagnosis: AI could not analyze image<br>
+Risk Level: Unknown<br>
+Confidence: 0%<br>
+Recommendation: Please consult specialist`;
+    }
+}
+</script>
+
+</body>
+</html>

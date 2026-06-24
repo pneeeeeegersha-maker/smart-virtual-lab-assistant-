@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>AI Fitness Pro Smart</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:url("dna.jpeg") center/cover fixed;
+  color:#eafcff;
+}
+
+.overlay{
+  background:linear-gradient(135deg,rgba(0,0,0,0.65),rgba(0,20,40,0.7));
+  min-height:100vh;
+  padding:25px;
+}
+
+h1{
+  text-align:center;
+  margin-bottom:25px;
+  color:#00ffe0;
+}
+
+.container{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:20px;
+}
+
+.card{
+  width:100%;
+  max-width:500px;
+  background:rgba(255,255,255,0.08);
+  border-radius:20px;
+  padding:25px;
+  backdrop-filter:blur(14px);
+  box-shadow:0 0 25px rgba(0,255,255,0.15);
+}
+
+.reportCard{
+  width:100%;
+  max-width:800px;
+}
+
+.form-group{
+  display:flex;
+  flex-direction:column;
+  margin-bottom:12px;
+}
+
+label{
+  font-size:14px;
+  color:#00ffe0;
+  margin-bottom:5px;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  background:#012a36;
+  color:white;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(135deg,#023047,#00ffe0);
+  color:white;
+  font-weight:bold;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  transform:scale(1.03);
+}
+
+.aiBox{
+  background:linear-gradient(135deg,#001219,#023047);
+  padding:15px;
+  border-radius:15px;
+}
+
+.bmiBox{
+  font-size:16px;
+  font-weight:bold;
+  color:#00ffe0;
+  margin-bottom:10px;
+}
+
+.reportText{
+  line-height:2;
+  font-size:15px;
+  background:rgba(255,255,255,0.05);
+  padding:15px;
+  border-radius:12px;
+}
+
+canvas{
+  margin-top:15px;
+}
+#workoutBtn{
+  display:none;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<h1>🏃‍♀️ AI Fitness Pro Smart</h1>
+
+<div class="container">
+
+<!-- FORM -->
+<div class="card">
+
+<h2>👤 بياناتك</h2>
+
+<div class="form-group">
+  <label> الاسم</label>
+  <input id="name">
+</div>
+
+<div class="form-group">
+  <label> السن</label>
+  <input id="age">
+</div>
+
+<div class="form-group">
+  <label> الطول (cm)</label>
+  <input id="height">
+</div>
+
+<div class="form-group">
+  <label> الوزن (kg)</label>
+  <input id="weight">
+</div>
+
+<button onclick="analyze()">🚀 تحليل AI</button>
+
+<!-- 🔥 زر التمارين الجديد -->
+<button id="workoutBtn" onclick="goWorkouts()" 
+style="background:#00ffe0;color:black;display:none;">
+🏃‍♀️ عرض التمارين
+</button>
+</div>
+
+<!-- REPORT -->
+<div class="card reportCard">
+
+<h2>🧠 AI Report</h2>
+
+<div id="aiPlan"></div>
+
+<canvas id="chart"></canvas>
+
+</div>
+
+</div>
+</div>
+
+<script>
+
+let chart;
+let lastReport = "";
+
+// ======================
+async function analyze(){
+
+  const name = document.getElementById("name").value;
+  const age = document.getElementById("age").value;
+  const height = parseFloat(document.getElementById("height").value);
+  const weight = parseFloat(document.getElementById("weight").value);
+
+  if(!height || !weight){
+    alert("أدخلي الطول والوزن صح");
+    return;
+  }
+
+  const bmi = weight / Math.pow(height / 100, 2);
+  let level = "weak";
+
+if(bmi < 18.5) level = "weak";
+else if(bmi < 25) level = "medium";
+else level = "strong";
+
+localStorage.setItem("fitness_level", level);
+  
+  try{
+
+    // ===== 1. التقرير =====
+    const res = await fetch("/api/fitness-ai",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name,age,height,weight,bmi})
+    });
+    
+ 
+    const data = await res.json();
+    const report = data.report;
+
+    lastReport = report;
+    localStorage.setItem("lastFitnessReport", report);
+
+    document.getElementById("aiPlan").innerHTML = `
+      <div class="aiBox">
+        <div class="bmiBox">🧠 BMI: ${bmi.toFixed(1)}</div>
+        <div class="reportText">${formatReport(report)}</div>
+      </div>
+    `;
+
+    // ===== 2. استخراج التمارين =====
+    const res2 = await fetch("/api/extract-workouts", {
+  method: "POST",
+  headers: {"Content-Type":"application/json"},
+  body: JSON.stringify({report})
+});
+
+const data2 = await res2.json();
+
+if (data2 && data2.workouts && data2.workouts.length > 0) {
+
+  const cleaned = data2.workouts.map(w =>
+    w.toLowerCase().trim()
+  );
+
+  // ✅ احفظي التمارين (دي أهم حاجة)
+  localStorage.setItem("workouts", JSON.stringify(cleaned));
+
+  // احفظي المستوى
+  localStorage.setItem("fitness_level", level);
+
+  // إظهار الزر
+  document.getElementById("workoutBtn").style.display = "block";
+}
+
+    drawChart(bmi);
+
+  }catch(err){
+    console.log(err);
+    alert("خطأ في الاتصال");
+  }
+}
+
+// ======================
+function goWorkouts(){
+  const w = JSON.parse(localStorage.getItem("workouts") || "[]");
+
+  if(w.length === 0){
+    alert("اعملي تحليل الأول 👀");
+    return;
+  }
+
+  window.location.href = "/workout";
+}
+
+// ======================
+function formatReport(text){
+  return text
+    .replace(/🔹/g,"<b style='color:#00ffe0'>🔹</b>")
+    .replace(/- /g,"<br>• ");
+}
+
+// ======================
+function drawChart(bmi){
+
+  if(chart) chart.destroy();
+
+  let score = bmi < 25 ? 85 : 50;
+
+  chart = new Chart(document.getElementById("chart"),{
+    type:"bar",
+    data:{
+      labels:["BMI","Health"],
+      datasets:[{
+        data:[bmi,score],
+        backgroundColor:["#00ffe0","#023047"]
+      }]
+    }
+  });
+}
+
+</script>
+
+</body>
+</html>

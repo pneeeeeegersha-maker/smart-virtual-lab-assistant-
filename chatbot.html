@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Medical Triage System</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+
+<style>
+
+body{
+margin:0;
+font-family:'Poppins',sans-serif;
+background:url('dna.jpeg') center/cover fixed;
+display:flex;
+justify-content:center;
+align-items:center;
+height:100vh;
+color:white;
+}
+
+.overlay{
+position:absolute;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.75);
+backdrop-filter:blur(8px);
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.chat-card{
+width:900px;
+height:85vh;
+background:rgba(255,255,255,0.06);
+border-radius:25px;
+display:flex;
+flex-direction:column;
+box-shadow:0 0 40px rgba(0,255,200,0.3);
+overflow:hidden;
+}
+
+.header{
+padding:15px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+background:rgba(0,255,200,0.15);
+}
+
+.messages{
+flex:1;
+padding:15px;
+overflow-y:auto;
+display:flex;
+flex-direction:column;
+gap:15px;
+}
+
+.msg{
+padding:12px 15px;
+border-radius:15px;
+max-width:75%;
+line-height:1.5;
+}
+
+.user{
+align-self:flex-end;
+background:linear-gradient(145deg,#00bfa5,#1abc9c);
+color:black;
+}
+
+.bot{
+align-self:flex-start;
+background:rgba(0,0,0,0.5);
+border:1px solid rgba(0,255,200,0.2);
+}
+
+.input-area{
+display:flex;
+padding:12px;
+gap:10px;
+border-top:1px solid rgba(255,255,255,0.2);
+}
+
+input{
+flex:1;
+padding:12px;
+border:none;
+border-radius:20px;
+background:rgba(0,0,0,0.5);
+color:white;
+outline:none;
+}
+
+button{
+padding:12px 20px;
+border:none;
+border-radius:20px;
+background:linear-gradient(145deg,#00ffe0,#00bfa5);
+cursor:pointer;
+font-weight:bold;
+}
+
+/* TRIAGE BOX */
+.triage{
+margin-top:10px;
+padding:10px;
+border-radius:12px;
+font-size:13px;
+display:inline-block;
+}
+
+.red{background:#ff4d4d;}
+.orange{background:#ffb84d;}
+.green{background:#2ecc71;}
+
+.section{
+margin-top:10px;
+padding:10px;
+border-radius:12px;
+background:rgba(255,255,255,0.05);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<div class="chat-card">
+
+<div class="header">👨‍⚕️ AI Multi-Specialty Doctor System</div>
+
+<div class="messages" id="chat"></div>
+
+<div class="input-area">
+<input id="msg" placeholder="Describe symptoms...">
+<button onclick="send()">Send</button>
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("msg");
+
+// 🔥 ENTER TO SEND
+input.addEventListener("keydown", function(e) {
+    if (e.key === "Enter") {
+        e.preventDefault();
+        send();
+    }
+});
+
+function addMsg(text, cls){
+const div = document.createElement("div");
+div.className = "msg " + cls;
+div.innerText = text;
+chat.appendChild(div);
+chat.scrollTop = chat.scrollHeight;
+return div;
+}
+
+// 🔥 SYSTEM PROMPT (طبيب شامل)
+const systemPrompt = `
+أنت طبيب ذكاء اصطناعي شامل لجميع التخصصات:
+
+مهمتك عند كل حالة:
+
+1- TRIAGE (تحديد الخطورة):
+- 🟢 Low (بسيطة)
+- 🟡 Medium (تحتاج متابعة)
+- 🔴 High (طارئة)
+
+2- Differential Diagnosis:
+اذكر 2-4 احتمالات مرضية
+
+3- Suggested Tests:
+تحاليل أو أشعة مطلوبة
+
+4- Advice:
+نصيحة واضحة للمريض
+
+⚠️ لا تعطي حكم نهائي 100%
+⚠️ لو خطر → قول راجع طبيب فوراً
+اكتب بشكل منظم جدًا.
+`;
+
+async function send(){
+
+const msg = document.getElementById("msg").value;
+if(!msg) return;
+
+addMsg(msg,"user");
+document.getElementById("msg").value = "";
+
+const loader = addMsg("Doctor analyzing...","bot");
+
+const form = new FormData();
+form.append("message", systemPrompt + "\n\nPatient: " + msg);
+
+const res = await fetch("/api/chat",{
+method:"POST",
+body:form
+});
+
+const data = await res.json();
+loader.remove();
+
+const formatted = formatResponse(data.reply || "No response");
+addMsg(formatted,"bot");
+
+}
+
+// 🔥 تنسيق الرد
+function formatResponse(text){
+
+return text
+.replace(/TRIAGE:/g,"⚠️ TRIAGE:")
+.replace(/Diagnosis:/g,"🧠 Differential Diagnosis:")
+.replace(/Tests:/g,"💊 Suggested Tests:")
+.replace(/Advice:/g,"📌 Advice:");
+
+}
+
+</script>
+
+</body>
+</html>

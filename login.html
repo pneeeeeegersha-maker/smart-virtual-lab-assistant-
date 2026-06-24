@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Smart Patient Assistant</title>
+
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;600&display=swap" rel="stylesheet">
+
+
+<style>
+
+/* ===== BACKGROUND ===== */
+
+body{
+
+margin:0;
+
+font-family:'Poppins',sans-serif;
+
+background:
+
+url("dna.jpeg")
+
+center
+
+center
+
+fixed;
+
+background-size:cover;
+
+}
+
+/* ===== LOGIN CONTAINER ===== */
+
+.login-container{
+
+height:100vh;
+
+display:flex;
+
+justify-content:center;
+
+align-items:center;
+
+}
+
+
+/* ===== LOGIN CARD ===== */
+
+/* ===== LOGIN CARD ===== */
+
+.card{
+
+width:380px;
+
+padding:45px;
+
+border-radius:18px;
+
+background:rgba(15,23,42,0.85);
+
+backdrop-filter:blur(14px);
+
+box-shadow:0px 15px 45px rgba(0,0,0,.55);
+
+color:white;
+
+text-align:center;
+
+transition:.4s;
+
+}
+
+
+/* ===== TITLE ===== */
+
+.card h2{
+
+font-size:28px;
+
+font-weight:600;
+
+margin-bottom:10px;
+
+color:#ffffff;
+
+}
+
+
+/* ===== INPUT ===== */
+
+.card input{
+
+width:100%;
+
+padding:12px;
+
+margin:18px 0;
+
+border:none;
+
+border-bottom:2px solid #3b82f6;
+
+background:transparent;
+
+color:white;
+
+font-size:15px;
+
+}
+
+
+/* placeholder */
+
+.card input::placeholder{
+
+color:#cbd5e1;
+
+}
+
+
+/* ===== MAIN BUTTON ===== */
+
+.login-btn{
+
+background:#2563eb;
+
+border:none;
+
+padding:12px;
+
+border-radius:8px;
+
+color:white;
+
+cursor:pointer;
+
+margin-top:10px;
+
+font-weight:600;
+
+width:100%;
+
+transition:.3s;
+
+}
+
+
+.login-btn:hover{
+
+background:#1d4ed8;
+
+}
+
+
+/* ===== GOOGLE BUTTON ===== */
+
+.google{
+
+background:white;
+
+color:#111827;
+
+font-weight:500;
+
+}
+
+
+/* ===== FACEBOOK BUTTON ===== */
+
+.facebook{
+
+background:#1877f2;
+
+color:white;
+
+font-weight:500;
+
+}
+
+
+/* ===== LINKS ===== */
+
+.links{
+
+margin-top:15px;
+
+font-size:14px;
+
+}
+
+
+.links span{
+
+cursor:pointer;
+
+color:#60a5fa;
+
+}
+
+
+.links span:hover{
+
+text-decoration:underline;
+
+}
+
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- LOGIN CARD -->
+
+<div class="login-container">
+
+<div class="card">
+
+<h2 id="title">Login</h2>
+
+
+<div id="signupFields" style="display:none">
+
+<input placeholder="First Name">
+
+<input placeholder="Last Name">
+
+</div>
+
+
+<input placeholder="Email">
+
+
+<div class="input-box">
+
+<input id="password"
+
+type="password"
+
+placeholder="Password">
+
+<span
+
+class="show-pass"
+
+onclick="togglePass()"
+
+>
+
+👁
+
+</span>
+
+</div>
+
+
+<button
+
+class="login-btn"
+
+onclick="login()"
+
+>
+
+Submit
+
+</button>
+
+
+<div class="links">
+
+<span onclick="forgotPass()">
+
+Forgot password?
+
+</span>
+
+|
+
+<span onclick="toggleSignup()">
+
+Create account
+
+</span>
+
+</div>
+
+
+<div class="social-login">
+
+<button class="google">
+
+Continue with Google
+
+</button>
+
+
+<button class="facebook">
+
+Continue with Facebook
+
+</button>
+
+</div>
+
+
+</div>
+
+</div>
+
+
+<script>
+
+
+let signup=false;
+
+
+/* show password */
+
+function togglePass(){
+
+let p=
+
+document.getElementById("password");
+
+
+p.type=
+
+p.type==="password"
+
+?
+
+"text"
+
+:
+
+"password";
+
+}
+
+
+/* create account toggle */
+
+function toggleSignup(){
+
+signup=!signup;
+
+
+document
+
+.getElementById("signupFields")
+
+.style.display=
+
+signup
+
+?
+
+"block"
+
+:
+
+"none";
+
+
+document
+
+.getElementById("title")
+
+.innerText=
+
+signup
+
+?
+
+"Create Account"
+
+:
+
+"Login";
+
+}
+
+
+/* forgot password */
+
+function forgotPass(){
+
+alert("Reset password link sent to email");
+
+}
+
+
+/* login */
+
+function login(){
+
+alert(
+
+signup
+
+?
+
+"Account created successfully"
+
+:
+
+"Login successful"
+
+);
+
+
+window.location.href="welcome";
+
+}
+
+
+</script>
+
+
+</body>
+
+</html>

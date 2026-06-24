@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Blood Test Analyzer</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+
+/* ===== Background ===== */
+
+body{
+margin:0;
+padding:0;
+font-family:'Poppins','Segoe UI',sans-serif;
+color:#fff;
+overflow-x:hidden;
+
+background:url('dna.jpeg') no-repeat center top fixed;
+background-size:cover;
+
+animation:bgMove 60s linear infinite;
+}
+
+/* حركة الخلفية */
+
+@keyframes bgMove{
+0%{background-position:center top;}
+50%{background-position:center bottom;}
+100%{background-position:center top;}
+}
+
+/* ===== particles canvas ===== */
+
+#bgCanvas{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+z-index:0;
+}
+
+/* ===== container ===== */
+
+.container{
+position:relative;
+z-index:1;
+
+width:90%;
+max-width:1300px;
+
+margin:80px auto;
+
+background:rgba(0,0,0,0.35);
+padding:60px;
+border-radius:30px;
+
+backdrop-filter:blur(12px);
+box-shadow:0 0 50px rgba(0,255,200,0.5);
+}
+
+/* ===== title ===== */
+
+h1{
+text-align:center;
+margin-bottom:30px;
+}
+
+/* ===== grid ===== */
+
+.lab-grid{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+gap:22px;
+margin-top:25px;
+}
+
+/* ===== inputs ===== */
+
+input{
+padding:14px;
+border-radius:12px;
+border:none;
+font-size:16px;
+background:rgba(255,255,255,0.9);
+}
+
+/* ===== button ===== */
+
+button{
+margin-top:30px;
+padding:14px;
+background:linear-gradient(135deg,#1abc9c,#16a085);
+border:none;
+color:white;
+font-size:17px;
+border-radius:12px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:scale(1.05);
+}
+
+/* ===== chart ===== */
+
+canvas{
+margin-top:40px;
+}
+
+#result{
+margin-top:30px;
+font-size:22px;
+text-align:center;
+}
+
+</style>
+</head>
+
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="container">
+
+<h1>Blood Analysis Dashboard</h1>
+
+<div class="lab-grid">
+
+<input id="hb" placeholder="Hemoglobin Hb">
+<input id="rbc" placeholder="RBC">
+<input id="wbc" placeholder="WBC">
+<input id="platelets" placeholder="Platelets">
+<input id="mcv" placeholder="MCV">
+<input id="mch" placeholder="MCH">
+<input id="mchc" placeholder="MCHC">
+
+<input id="glucose" placeholder="Fasting Glucose">
+
+<input id="cholesterol" placeholder="Total Cholesterol">
+<input id="ldl" placeholder="LDL">
+<input id="hdl" placeholder="HDL">
+<input id="triglycerides" placeholder="Triglycerides">
+
+<input id="alt" placeholder="ALT">
+<input id="ast" placeholder="AST">
+<input id="bilirubin" placeholder="Bilirubin">
+
+<input id="creatinine" placeholder="Creatinine">
+<input id="urea" placeholder="Urea">
+<input id="uricacid" placeholder="Uric Acid">
+
+</div>
+
+<button onclick="analyze()">Analyze Blood Tests</button>
+
+<!-- ===== إضافة شريط تحميل ===== -->
+<div id="loadingIndicator" style="display:none; margin-top:20px;">
+    <div class="progress-container" style="width:100%; background:rgba(255,255,255,0.1); border-radius:20px; overflow:hidden;">
+        <div id="progressBar" style="width:0%; height:12px; background:linear-gradient(90deg,#1abc9c,#16a085); border-radius:20px; transition:width 0.3s;"></div>
+    </div>
+    <p id="progressText" style="text-align:center; margin-top:10px;">Initializing AI Engine... 0%</p>
+</div>
+
+<canvas id="chart"></canvas>
+
+<div id="result"></div>
+
+</div>
+
+<script>
+
+/* ===== Background particles ===== */
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+});
+
+const particles = [];
+for (let i = 0; i < 120; i++) {
+    particles.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 2 + 1,
+        dx: (Math.random() - 0.5) * 0.5,
+        dy: (Math.random() - 0.5) * 0.5
+    });
+}
+
+function drawParticles() {
+    ctx.clearRect(0, 0, W, H);
+    particles.forEach(p => {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0,255,200,0.4)";
+        ctx.shadowColor = "rgba(0,255,200,0.7)";
+        ctx.shadowBlur = 8;
+        ctx.fill();
+
+        p.x += p.dx;
+        p.y += p.dy;
+
+        if(p.x < 0 || p.x > W) p.dx *= -1;
+        if(p.y < 0 || p.y > H) p.dy *= -1;
+    });
+    requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ===== Analysis + AI integration ===== */
+async function analyze() {
+    const labs = {
+        hb: Number(document.getElementById("hb").value),
+        glucose: Number(document.getElementById("glucose").value),
+        cholesterol: Number(document.getElementById("cholesterol").value),
+        creatinine: Number(document.getElementById("creatinine").value)
+    };
+
+    // ارسال البيانات للسيرفر
+    const response = await fetch("/api/blood-analysis", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(labs)
+    });
+
+    const data = await response.json();
+
+    // عرض التقرير
+    document.getElementById("result").innerHTML = `
+        <h2>${data.report.diagnosis.en}</h2>
+        <p>${data.report.diagnosis.ar}</p>
+
+        <p><b>Risk Level:</b> ${data.report.riskLevel}</p>
+        <p><b>Confidence:</b> ${data.report.confidence}%</p>
+
+        <p><b>Clinical Reasoning:</b></p>
+        <p>${data.report.clinicalReasoning.en}</p>
+        <p>${data.report.clinicalReasoning.ar}</p>
+    `;
+
+    // رسم Chart ذكي بالألوان حسب الخطر
+    drawChart(labs, data.report.riskLevel);
+}
+
+/* ===== Chart with smart colors ===== */
+function drawChart(labs, riskLevel) {
+    const ctx = document.getElementById('chart');
+
+    if (window.bloodChart) window.bloodChart.destroy();
+
+    // تحديد الألوان بناءً على القيم / الخطر
+    const colors = [];
+    const thresholds = {
+        hb: 12, // أقل من 12 خطير
+        glucose: 110, // أعلى من 110 خطير
+        cholesterol: 200, // أعلى من 200 خطير
+        creatinine: 1.3 // أعلى من 1.3 خطير
+    };
+
+    for (let key in labs) {
+        if (key === "hb") colors.push(labs[key] < thresholds[key] ? '#e74c3c' : '#2ecc71');
+        if (key === "glucose") colors.push(labs[key] > thresholds[key] ? '#e74c3c' : '#2ecc71');
+        if (key === "cholesterol") colors.push(labs[key] > thresholds[key] ? '#e74c3c' : '#2ecc71');
+        if (key === "creatinine") colors.push(labs[key] > thresholds[key] ? '#e74c3c' : '#2ecc71');
+    }
+
+    window.bloodChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: ['Hemoglobin','Glucose','Cholesterol','Creatinine'],
+            datasets: [{
+                label: 'Lab Values',
+                data: [labs.hb, labs.glucose, labs.cholesterol, labs.creatinine],
+                backgroundColor: colors,
+                borderRadius: 10
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { display: false },
+                title: { display: true, text: 'Key Lab Values with Risk Colors' }
+            },
+            scales: {
+                y: { beginAtZero: true }
+            }
+        }
+    });
+}
+async function analyze() {
+    const labs = {
+        hb: Number(document.getElementById("hb").value),
+        glucose: Number(document.getElementById("glucose").value),
+        cholesterol: Number(document.getElementById("cholesterol").value),
+        creatinine: Number(document.getElementById("creatinine").value)
+    };
+
+    // إظهار شريط التحميل
+    const loader = document.getElementById("loadingIndicator");
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+    loader.style.display = "block";
+    progressBar.style.width = "0%";
+    progressText.innerText = "Initializing AI Engine... 0%";
+
+    let progress = 0;
+    const fakeLoading = setInterval(() => {
+        if (progress < 90) {
+            progress += Math.random() * 10;
+            progress = Math.min(progress, 90);
+            progressBar.style.width = progress + "%";
+            progressText.innerText = `AI Processing Patient Data... ${Math.floor(progress)}%`;
+        }
+    }, 300);
+
+    try {
+        const response = await fetch("/api/blood-analysis", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(labs)
+        });
+
+        const data = await response.json();
+        clearInterval(fakeLoading);
+        progressBar.style.width = "100%";
+        progressText.innerText = "Analysis Complete ✔ 100%";
+
+        // إخفاء الشريط بعد ثانية
+        setTimeout(() => { loader.style.display = "none"; }, 1000);
+
+        // عرض التقرير
+        document.getElementById("result").innerHTML = `
+            <h2>${data.report.diagnosis.en}</h2>
+            <p>${data.report.diagnosis.ar}</p>
+            <p><b>Risk Level:</b> ${data.report.riskLevel}</p>
+            <p><b>Confidence:</b> ${data.report.confidence}%</p>
+            <p><b>Clinical Reasoning:</b></p>
+            <p>${data.report.clinicalReasoning.en}</p>
+            <p>${data.report.clinicalReasoning.ar}</p>
+        `;
+
+        drawChart(labs, data.report.riskLevel);
+
+    } catch (err) {
+        clearInterval(fakeLoading);
+        loader.style.display = "none";
+        console.error("AI Analysis Error:", err);
+        document.getElementById("result").innerText = "Error analyzing data. Please try again.";
+    }
+}
+
+</script>
+
+
+</body>
+</html>

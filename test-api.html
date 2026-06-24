@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Test Smart AI API</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #111;
+            color: white;
+            padding: 40px;
+        }
+        input, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+        }
+        button {
+            padding: 10px;
+            background: #1abc9c;
+            border: none;
+            color: white;
+            cursor: pointer;
+        }
+        .result {
+            background: white;
+            color: black;
+            padding: 15px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<h2>Test Smart Lab AI</h2>
+
+<form id="apiForm">
+    <input type="text" name="name" placeholder="Name" required>
+    <input type="number" name="age" placeholder="Age" required>
+    <textarea name="history" placeholder="Medical History"></textarea>
+    <input type="file" name="files" multiple required>
+    <button type="submit">Analyze</button>
+</form>
+
+<div id="result"></div>
+
+<script>
+const form = document.getElementById("apiForm");
+const resultDiv = document.getElementById("result");
+
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+
+    const formData = new FormData(form);
+
+    const response = await fetch("http://localhost:4000/api/analyze", {
+        method: "POST",
+        body: formData
+    });
+
+    const data = await response.json();
+
+    resultDiv.innerHTML = "<h3>AI Results:</h3>";
+
+    data.reports.forEach(r => {
+        resultDiv.innerHTML += `
+            <div class="result">
+                <strong>File:</strong> ${r.fileName}<br>
+                <strong>Diagnosis:</strong> ${r.diagnosis}<br>
+                <strong>Risk Level:</strong> ${r.riskLevel}<br>
+                <strong>Confidence:</strong> ${r.confidence}%<br>
+                <strong>Side Effects:</strong> ${r.sideEffects}<br>
+                <strong>Recommendations:</strong> ${r.recommendations.join(", ")}
+            </div>
+        `;
+    });
+});
+</script>
+
+</body>
+</html>

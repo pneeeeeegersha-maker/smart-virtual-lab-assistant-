@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>Medical AI Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+
+  /* خلفية أوضح وأفخم */
+  background: url("dna.jpeg") no-repeat center center fixed;
+  background-size: cover;
+  color:#eafcff;
+}
+
+/* overlay احترافي (بيعمل عمق + راحة للعين) */
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  background:
+    radial-gradient(circle at top, rgba(0,255,220,0.06), transparent 45%),
+    radial-gradient(circle at bottom, rgba(0,140,255,0.06), transparent 45%),
+    rgba(0, 10, 20, 0.55); /* كان 0.78 */
+  z-index:-1;
+}
+
+/* container */
+.container{
+  max-width:1200px;
+  margin:40px auto;
+  padding:30px;
+}
+
+/* header احترافي */
+.header{
+  text-align:center;
+  font-size:30px;
+  font-weight:700;
+  color:#7ef9ff;
+  letter-spacing:1.5px;
+  margin-bottom:25px;
+  text-shadow:0 0 15px rgba(0,255,255,0.2);
+}
+
+/* search */
+.search-box{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  margin-bottom:25px;
+}
+
+input{
+  padding:12px 14px;
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.15);
+  width:260px;
+  background:rgba(5, 20, 30, 0.55);
+  color:white;
+  outline:none;
+  transition:0.3s;
+  backdrop-filter:blur(10px);
+}
+
+input:focus{
+  border-color:#00f5ff;
+  box-shadow:0 0 10px rgba(0,245,255,0.2);
+}
+
+/* buttons */
+button{
+  padding:12px 18px;
+  border:none;
+  border-radius:12px;
+  background:linear-gradient(135deg,#023047,#035b7a);
+  color:white;
+  cursor:pointer;
+  transition:0.3s;
+  font-weight:500;
+}
+
+button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(0,255,255,0.15);
+}
+
+/* grid */
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:20px;
+}
+
+/* cards (glass premium) */
+.card{
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.08);
+  border-radius:20px;
+  padding:20px;
+  backdrop-filter:blur(16px);
+  box-shadow:0 10px 30px rgba(0,0,0,0.3);
+  transition:0.3s;
+}
+
+.card:hover{
+  transform:translateY(-3px);
+  border-color:rgba(0,255,255,0.2);
+}
+
+/* lab rows */
+.lab{
+  display:flex;
+  justify-content:space-between;
+  padding:10px 12px;
+  margin:6px 0;
+  border-radius:10px;
+  background:rgba(0,0,0,0.25);
+  border:1px solid rgba(255,255,255,0.05);
+}
+
+/* status */
+.status{
+  margin-top:20px;
+  padding:15px;
+  border-radius:15px;
+  text-align:center;
+  font-weight:600;
+  background:rgba(0, 20, 40, 0.6);
+  border:1px solid rgba(0,255,255,0.15);
+  color:#cfffff;
+}
+
+/* AI box */
+.aiBox{
+  margin-top:20px;
+  padding:20px;
+  border-radius:15px;
+  background:rgba(0,0,0,0.35);
+  white-space:pre-wrap;
+  max-height:320px;
+  overflow:auto;
+  border:1px solid rgba(255,255,255,0.08);
+}
+
+/* chart spacing */
+canvas{
+  margin-top:30px;
+}
+
+/* responsive */
+@media(max-width:900px){
+  .grid{
+    grid-template-columns:1fr;
+  }
+
+  input{
+    width:180px;
+  }
+}
+.recGrid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:15px;
+  margin-top:10px;
+}
+
+.recCard{
+  background:rgba(0,0,0,0.35);
+  border:1px solid rgba(0,255,255,0.15);
+  padding:15px;
+  border-radius:15px;
+  transition:0.3s;
+}
+
+.recCard:hover{
+  transform:translateY(-3px);
+  border-color:#00f5ff;
+  box-shadow:0 0 15px rgba(0,255,255,0.2);
+}
+
+.recTitle{
+  font-weight:bold;
+  color:#7ef9ff;
+  margin-bottom:8px;
+}
+
+.recBtn{
+  display:inline-block;
+  margin-top:10px;
+  padding:8px 12px;
+  border-radius:10px;
+  background:#023047;
+  color:white;
+  text-decoration:none;
+  font-size:13px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">🧠 Medical AI Dashboard</div>
+
+<div class="search-box">
+<input id="name" placeholder="Patient Name">
+<button onclick="loadData()">Load Data</button>
+</div>
+
+<div class="grid">
+<div class="card">
+<h3>📌 Latest Results</h3>
+<div id="latest"></div>
+</div>
+
+<div class="card">
+<h3>📌 Previous Results</h3>
+<div id="previous"></div>
+</div>
+</div>
+
+<div class="status" id="statusBox"></div>
+<div class="status" id="doctorBox"></div>
+
+<div class="aiBox" id="aiBox">AI Report will appear here...</div>
+<div class="card">
+<h3>🧠 AI Health Systems Graph</h3>
+    <canvas id="chart"></canvas>
+</div>
+</div>
+
+<script>
+
+let chart;
+
+/* ===== تنظيف البيانات ===== */
+function filterLabs(labs){
+
+    if(!labs) return {};
+
+    let cleaned = {};
+
+    Object.keys(labs).forEach(k=>{
+
+        if(labs[k] !== null && labs[k] !== "")
+            cleaned[k] = labs[k];
+
+    });
+
+    return cleaned;
+}
+/* ===== عرض ===== */
+function render(id, data){
+
+    let html = "";
+
+    if(!data || Object.keys(data).length === 0){
+        document.getElementById(id).innerHTML = "لا توجد بيانات";
+        return;
+    }
+
+    for(let k in data){
+
+        let value = data[k];
+
+        let color = "#fff";
+
+        if(value > 1000) color = "#e74c3c";
+        else if(value < 10) color = "#f1c40f";
+        else color = "#2ecc71";
+
+        html += `
+        <div class="lab">
+            <span>${k}</span>
+            <b style="color:${color}">${value}</b>
+        </div>`;
+    }
+
+    document.getElementById(id).innerHTML = html;
+}
+
+/* ===== تحميل ===== */
+async function loadData(){
+
+    let name = document.getElementById("name").value.trim();
+
+    let res = await fetch("/api/compare-reports", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name})
+    });
+
+    let data = await res.json();
+
+    if(data.error){
+        alert(data.error);
+        return;
+    }
+
+    let latestRaw = data.latest || {};
+let previousRaw = data.previous || {};
+
+    let latestData = filterLabs(latestRaw);
+    let previousData = filterLabs(previousRaw);
+
+    render("latest", latestData);
+    render("previous", previousData);
+
+    document.getElementById("statusBox").innerText =
+    "حالة المريض: " + data.status;
+
+    document.getElementById("doctorBox").innerText =
+    "التخصص المناسب: " + detectDoctor(latestData);
+
+    document.getElementById("aiBox").innerText =
+    data.ai_comparison || "لا يوجد تقرير";
+
+
+    document.getElementById("chart").style.height = "300px";
+
+drawOverallChart([data.curve.previous, data.curve.current])}
+
+/* ===== AI ===== */
+async function runAI(){
+
+    let name = document.getElementById("name").value.trim();
+
+    document.getElementById("aiBox").innerText =
+    "جارٍ تحليل الذكاء الاصطناعي... ⏳";
+
+    let res = await fetch("/api/compare-reports", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({name})
+    });
+
+    let data = await res.json();
+
+    document.getElementById("aiBox").innerText =
+    data.ai_comparison || "لا يوجد تقرير";
+}
+
+/* ===== Doctor ===== */
+function detectDoctor(labs){
+
+    if(labs.hba1c || labs.fastingGlucose){
+        return "طبيب غدد وسكري";
+    }
+
+    if(labs.creatinine || labs.urea){
+        return "طبيب كلى";
+    }
+
+    if(labs.alt || labs.ast){
+        return "طبيب كبد";
+    }
+
+    return "طبيب باطنة";
+}
+
+/* ===== Chart ===== */
+function drawOverallChart(curve){
+
+    let ctx = document.getElementById("chart").getContext("2d");
+
+    if(chart) chart.destroy();
+
+    let color =
+        curve[1] > curve[0] ? "#2ecc71" :
+        curve[1] < curve[0] ? "#e74c3c" :
+        "#f1c40f";
+
+    chart = new Chart(ctx, {
+        type: "line",
+        data: {
+            labels: ["Previous", "Current"],
+            datasets: [{
+                label: "Health %",
+                data: curve,
+                borderColor: color,
+                backgroundColor: color + "33",
+                pointRadius: 6,
+                pointBackgroundColor: color,
+                tension: 0.4,
+                fill: true
+            }]
+        },
+        options: {
+            plugins: {
+                legend: { labels: { color: "white" } }
+            },
+            scales: {
+                y: {
+                    min: 0,
+                    max: 100,
+                    ticks: {
+                        color: "white",
+                        callback: v => v + "%"
+                    }
+                },
+                x: {
+                    ticks: { color: "white" }
+                }
+            }
+        }
+    });
+}
+
+</script>
+
+</body>
+</html>

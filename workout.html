@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Workout AI Smart</title>
+
+<style>
+body{
+  margin:0;
+  font-family:'Segoe UI',sans-serif;
+  background:url('dna.jpeg') center/cover fixed;
+  color:#fff;
+}
+
+.overlay{
+  min-height:100vh;
+  background:linear-gradient(135deg,rgba(0,0,0,0.78),rgba(0,20,40,0.88));
+  padding:20px;
+  backdrop-filter:blur(6px);
+}
+
+header{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+header h1{
+  margin:0;
+  font-size:28px;
+  color:#00ffe0;
+}
+
+header p{
+  color:#cfefff;
+  font-size:13px;
+}
+
+.grid{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+
+.card{
+  width:100%;
+  max-width:750px;
+  background:rgba(255,255,255,0.07);
+  border-radius:18px;
+  padding:15px;
+  backdrop-filter:blur(12px);
+  box-shadow:0 0 20px rgba(0,255,224,0.15);
+}
+
+.card h3{
+  color:#00ffe0;
+  margin:5px 0;
+}
+
+.badge{
+  float:right;
+  background:rgba(0,255,224,0.2);
+  padding:5px 10px;
+  border-radius:15px;
+  font-size:11px;
+}
+
+iframe{
+  width:100%;
+  height:220px;
+  border-radius:12px;
+  border:none;
+  margin-top:10px;
+}
+
+.loading{
+  height:200px;
+  background:linear-gradient(90deg,#0b2a33,#123c45,#0b2a33);
+  background-size:200% 100%;
+  animation:shimmer 1.5s infinite;
+  border-radius:12px;
+}
+
+@keyframes shimmer{
+  0%{background-position:200% 0;}
+  100%{background-position:-200% 0;}
+}
+</style>
+</head>
+
+<body>
+
+<div class="overlay">
+
+<header>
+  <h1>🏋️ Workout AI</h1>
+  <p>تمارين حسب تقرير الذكاء الاصطناعي</p>
+</header>
+
+<div class="grid" id="grid"></div>
+
+</div>
+
+<script>
+
+// =========================
+// 1 - تحميل التقرير
+// =========================
+async function getReport(){
+
+  const res = await fetch("/api/fitness-ai", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      name:"test",
+      age:20,
+      weight:70,
+      height:170,
+      bmi:24
+    })
+  });
+
+  const data = await res.json();
+
+  return data.report || "";
+}
+
+
+// =========================
+// 2 - استخراج التمارين
+// =========================
+async function getWorkouts(report){
+
+  const res = await fetch("/api/extract-workouts", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({report})
+  });
+
+  const data = await res.json();
+
+  return data.workouts || [];
+}
+
+
+// =========================
+// 3 - YouTube video
+// =========================
+async function getVideo(query){
+
+  const res = await fetch("/api/youtube-video", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({query})
+  });
+
+  const data = await res.json();
+
+  return data.video;
+}
+
+
+// =========================
+// 4 - تشغيل الصفحة
+// =========================
+async function load(){
+
+  const grid = document.getElementById("grid");
+
+  grid.innerHTML = "<p>Loading AI report...</p>";
+
+  const report = await getReport();
+
+  const workouts = await getWorkouts(report);
+
+  grid.innerHTML = "";
+
+  for(let ex of workouts){
+
+    const card = document.createElement("div");
+    card.className = "card";
+
+    card.innerHTML = `
+      <div class="badge">AI</div>
+      <h3>${ex}</h3>
+      <div class="loading"></div>
+    `;
+
+    grid.appendChild(card);
+
+    const video = await getVideo(ex);
+
+    if(video){
+
+      card.innerHTML = `
+        <div class="badge">AI</div>
+        <h3>${ex}</h3>
+
+        <iframe src="${video}" allowfullscreen></iframe>
+      `;
+    }
+
+    else{
+      card.innerHTML = `
+        <div class="badge">AI</div>
+        <h3>${ex}</h3>
+        <p>❌ لا يوجد فيديو</p>
+      `;
+    }
+  }
+}
+
+load();
+
+</script>
+
+</body>
+</html>

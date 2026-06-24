@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Virtual Lab</title>
+<!-- Google Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Montserrat:wght@500;700&display=swap" rel="stylesheet">
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<!-- html2canvas & jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<!-- Mermaid -->
+<script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+<style>
+body {
+    margin:0;
+    font-family:'Poppins',sans-serif;
+    background: url('dna.jpeg') no-repeat center center fixed;
+    background-size: cover;
+    color: #fff;
+}
+.container{
+    max-width:900px;
+    margin:30px auto;
+    padding:20px;
+    background:rgba(0,0,0,0.6);
+    border-radius:15px;
+}
+h1,h2{
+    text-align:center;
+    color:#1abc9c;
+}
+input,textarea,button{
+    width:100%;
+    padding:10px;
+    margin:5px 0;
+    border-radius:8px;
+    border:none;
+    font-size:1rem;
+}
+button{
+    background:#1abc9c;
+    color:#fff;
+    cursor:pointer;
+}
+button:hover{
+    background:#16a085;
+}
+.lab-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:10px;
+    margin:10px 0;
+}
+.report{
+    background:rgba(255,255,255,0.1);
+    padding:15px;
+    border-radius:12px;
+    margin-top:15px;
+}
+.download-pdf-btn{
+    background:#e67e22;
+    margin-top:10px;
+}
+#output{
+    white-space:pre-wrap;
+    background:rgba(0,0,0,0.5);
+    padding:10px;
+    border-radius:10px;
+    margin-top:10px;
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>Smart Virtual Lab</h1>
+
+<h2>Lab Analysis</h2>
+<form id="labForm">
+<input name="name" placeholder="Full Name" required>
+<input name="age" type="number" placeholder="Age" required>
+<div class="lab-grid">
+<input name="hb" type="number" placeholder="Hemoglobin (Hb)">
+<input name="mcv" type="number" placeholder="MCV">
+<input name="ferritin" type="number" placeholder="Ferritin">
+<input name="bloodSugar" type="number" placeholder="Fasting Blood Sugar">
+</div>
+<button type="submit">Analyze Labs</button>
+</form>
+
+<h2>Genetic Risk Analyzer</h2>
+<form id="geneticForm" enctype="multipart/form-data">
+<input name="name" placeholder="Full Name" required>
+<input name="age" type="number" placeholder="Age" required>
+<input name="dnaFile" type="file" required>
+<input name="selectedGene" placeholder="Gene to analyze">
+<button type="submit">Analyze Genetics</button>
+</form>
+
+<div id="reportsContainer"></div>
+<pre id="output"></pre>
+</div>
+
+<script>
+// ===== Dummy AI function =====
+async function fakeAI(patient, labs={}, geneFile=null, selectedGene=null){
+    return new Promise(resolve=>{
+        setTimeout(()=>{
+            resolve({
+                patientSummary:{en:"Patient looks good",ar:"المريض بحالة جيدة"},
+                diagnosis:{en:"No major issues",ar:"لا توجد مشاكل كبيرة"},
+                riskLevel:"Low",
+                confidence:85,
+                clinicalReasoning:{en:"Labs normal",ar:"التحاليل طبيعية"},
+                predictedDiseases:[{name:"None",probability:"0%"}],
+                manualLabs:labs,
+                flowchart:{nodes:[{id:"start",label:"Start"},{id:"check",label:"Check Labs"},{id:"end",label:"Diagnosis"}],edges:[{from:"start",to:"check"},{from:"check",to:"end"}]}
+            });
+        },500);
+    });
+}
+
+// ===== Render Report =====
+function renderReport(report){
+    const container=document.getElementById("reportsContainer");
+    const div=document.createElement("div");
+    div.className="report";
+    const chartId="chart-"+Date.now();
+    const mermaidId="mermaid-"+Date.now();
+    div.innerHTML=`
+    <h3>${report.patientSummary.en}</h3>
+    <p>Diagnosis: ${report.diagnosis.en}</p>
+    <p>Risk Level: ${report.riskLevel}</p>
+    <canvas id="${chartId}" height="150"></canvas>
+    <div class="mermaid" id="${mermaidId}">
+graph TD
+${report.flowchart.edges.map(e=>`${e.from}-->${e.to}`).join("\n")}
+    </div>
+    <button class="download-pdf-btn">Download PDF</button>
+    `;
+    container.appendChild(div);
+
+    // Render Chart
+    const ctx=document.getElementById(chartId).getContext("2d");
+    new Chart(ctx,{
+        type:'bar',
+        data:{
+            labels:Object.keys(report.manualLabs),
+            datasets:[{label:'Lab Values',data:Object.values(report.manualLabs),backgroundColor:'#1abc9c'}]
+        },
+        options:{responsive:true}
+    });
+
+    // Render Mermaid
+    mermaid.initialize({startOnLoad:true});
+
+    // PDF Button
+    div.querySelector(".download-pdf-btn").addEventListener("click", async()=>{
+        const { jsPDF }=window.jspdf;
+        const pdf=new jsPDF('p','pt','a4');
+        await html2canvas(div,{scale:2}).then(canvas=>{
+            const imgData=canvas.toDataURL("image/png");
+            const pdfWidth=pdf.internal.pageSize.getWidth();
+            const pdfHeight=(canvas.height*pdfWidth)/canvas.width;
+            pdf.addImage(imgData,'PNG',0,0,pdfWidth,pdfHeight);
+            pdf.save("Patient_Report.pdf");
+        });
+    });
+}
+
+// ===== Lab Form =====
+document.getElementById("labForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const labs={
+        hb:Number(fd.get("hb"))||0,
+        mcv:Number(fd.get("mcv"))||0,
+        ferritin:Number(fd.get("ferritin"))||0,
+        bloodSugar:Number(fd.get("bloodSugar"))||0
+    };
+    const patient={name:fd.get("name"),age:fd.get("age"),history:""};
+    const report=await fakeAI(patient,labs);
+    renderReport(report);
+});
+
+// ===== Genetic Form =====
+document.getElementById("geneticForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    const fd=new FormData(e.target);
+    const file=fd.get("dnaFile");
+    const patient={name:fd.get("name"),age:fd.get("age"),history:""};
+    const report=await fakeAI(patient,{},file,fd.get("selectedGene"));
+    renderReport(report);
+});
+</script>
+</body>
+</html>
